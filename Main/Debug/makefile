@@ -62,7 +62,7 @@ main-build: SmartLock.elf secondary-outputs
 
 # Tool invocations
 SmartLock.elf: $(OBJS) $(USER_OBJS) D:\ProjectSML\Main\STM32F407ZGTX_FLASH.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
-	arm-none-eabi-gcc -o "SmartLock.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m4 -T"D:\ProjectSML\Main\STM32F407ZGTX_FLASH.ld" --specs=nosys.specs -Wl,-Map="SmartLock.map" -Wl,--gc-sections -static -specs=nosys.specs --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+	arm-none-eabi-gcc -o "SmartLock.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m4 -T"D:\ProjectSML\Main\STM32F407ZGTX_FLASH.ld" --specs=nosys.specs -Wl,-Map="SmartLock.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
 	@echo 'Finished building target: $@'
 	@echo ' '
 
