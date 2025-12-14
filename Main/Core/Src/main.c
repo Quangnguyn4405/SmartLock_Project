@@ -100,9 +100,10 @@ int main(void)
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   softTimer_Init();
-  button_Init(&hspi1);
+  //button_Init(&hspi1);
   display_Init(&hspi1);
 
+  display_ShowNumber(2005);
   HAL_TIM_Base_Start_IT(&htim2);
 
   setTimer(TIMER_BTN_SCAN, SCAN_BTN_INTERVAL);
@@ -114,6 +115,13 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+	  display_Update();  // Quét LED
+	  HAL_Delay(2);      // Delay 2ms
+	      static int count = 0;
+	      if (++count >= 500) {
+	          count = 0;
+	          HAL_GPIO_TogglePin(DEBUG_LED_GPIO_Port, DEBUG_LED_Pin);
+	      }
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -137,6 +145,7 @@ int main(void)
 	          setTimer(TIMER_LED_DISPLAY, SCAN_DISPLAY_INTERVAL);
 	      }
   }
+
   /* USER CODE END 3 */
 }
 
@@ -331,7 +340,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
-  /* User can add his own implementation to report the HAL error return state */
+  /* User can add his own implementation to report the HAL error return state*/
   __disable_irq();
   while (1)
   {
