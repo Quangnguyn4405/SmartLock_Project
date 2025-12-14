@@ -1,0 +1,8 @@
+leg_7seg.c:64:6:led_7seg_init	16	static
+leg_7seg.c:78:6:led_7seg_display	8	static
+leg_7seg.c:123:6:led_7seg_set_digit	24	static
+leg_7seg.c:138:6:led_7seg_set_colon	16	static
+leg_7seg.c:149:6:led_7seg_debug_turn_on	16	static
+leg_7seg.c:159:6:led_7seg_debug_turn_off	16	static
+leg_7seg.c:169:6:led_7seg_set_number	16	static
+leg_7seg.c:182:6:led_7seg_clear	16	static

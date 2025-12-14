@@ -1,3 +1,5 @@
-software_timer.c:16:6:softTimer_Init	16	static
-software_timer.c:29:6:setTimer	16	static
-software_timer.c:49:6:softTimer_Run	16	static
+software_timer.c:30:6:timer2_init	8	static
+software_timer.c:39:6:timer4_init	8	static
+software_timer.c:48:6:timer2_set	16	static
+software_timer.c:59:6:timer4_set	16	static
+software_timer.c:71:6:HAL_TIM_PeriodElapsedCallback	16	static
