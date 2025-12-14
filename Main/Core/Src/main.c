@@ -22,9 +22,9 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include <stdio.h>
-#include <stdbool.h>
-#include <string.h>
+#include "software_timer.h"
+#include "button.h"
+#include "display.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -34,6 +34,8 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+#define SCAN_BTN_INTERVAL       10      /* 10ms */
+#define SCAN_DISPLAY_INTERVAL   2       /* 2ms */
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -44,7 +46,7 @@
 /* Private variables ---------------------------------------------------------*/
 SPI_HandleTypeDef hspi1;
 
-UART_HandleTypeDef huart2;
+TIM_HandleTypeDef htim2;
 
 /* USER CODE BEGIN PV */
 
@@ -54,37 +56,15 @@ UART_HandleTypeDef huart2;
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_SPI1_Init(void);
-static void MX_USART2_UART_Init(void);
+static void MX_TIM2_Init(void);
 /* USER CODE BEGIN PFP */
-void LED_SetStatus(bool red, bool yellow, bool green);
-void Buzzer_Beep(uint16_t duration_ms);
-uint8_t Button_Read(void);
-bool Password_Verify(uint8_t input[4]);
-void FSM_Update(void);
+
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
-// FSM States
-typedef enum {
-    STATE_IDLE = 0,
-    STATE_INPUT_PASSWORD,
-    STATE_VERIFY,
-    STATE_UNLOCKED,
-    STATE_WRONG_PASSWORD,
-    STATE_LOCKED_OUT
-} SystemState_t;
 
-// Global Variables
-SystemState_t current_state = STATE_IDLE;
-SystemState_t previous_state = STATE_IDLE;
-uint8_t password[4] = {1, 2, 3, 4};  // Default: 1234
-uint8_t input_buffer[4] = {0};
-uint8_t input_index = 0;
-uint8_t fail_count = 0;
-uint32_t unlock_timer = 0;
-uint32_t lockout_timer = 0;
 
 /* USER CODE END 0 */
 
@@ -117,17 +97,16 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_SPI1_Init();
-  MX_USART2_UART_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
+  softTimer_Init();
+  button_Init(&hspi1);
+  display_Init(&hspi1);
 
-  printf("\r\n===================================\r\n");
-  printf("   SMART LOCK SYSTEM \r\n");
-  printf("   BKIT ARM4 - STM32F407ZGT6\r\n");
-  printf("===================================\r\n");
-  printf("Default Password: 1234\r\n");
+  HAL_TIM_Base_Start_IT(&htim2);
 
-
-  LED_SetStatus(true, false, false);
+  setTimer(TIMER_BTN_SCAN, SCAN_BTN_INTERVAL);
+  setTimer(TIMER_LED_DISPLAY, SCAN_DISPLAY_INTERVAL);
 
   /* USER CODE END 2 */
 
@@ -138,8 +117,25 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	     FSM_Update();
-	     HAL_Delay(50);
+	  // Quét button mỗi 10ms
+	      if (timer_flag[TIMER_BTN_SCAN]) {
+	          timer_flag[TIMER_BTN_SCAN] = 0;
+	          button_Scan();
+	          setTimer(TIMER_BTN_SCAN, SCAN_BTN_INTERVAL);
+
+	          char key = button_GetKey();
+	          if (key != KEY_NONE) {
+	              display_ShowChar(key);
+	              HAL_GPIO_TogglePin(DEBUG_LED_GPIO_Port, DEBUG_LED_Pin);
+	          }
+	      }
+
+	      // Quét LED mỗi 2ms
+	      if (timer_flag[TIMER_LED_DISPLAY]) {
+	          timer_flag[TIMER_LED_DISPLAY] = 0;
+	          display_Update();
+	          setTimer(TIMER_LED_DISPLAY, SCAN_DISPLAY_INTERVAL);
+	      }
   }
   /* USER CODE END 3 */
 }
@@ -210,7 +206,7 @@ static void MX_SPI1_Init(void)
   hspi1.Init.CLKPolarity = SPI_POLARITY_LOW;
   hspi1.Init.CLKPhase = SPI_PHASE_1EDGE;
   hspi1.Init.NSS = SPI_NSS_SOFT;
-  hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_4;
+  hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_256;
   hspi1.Init.FirstBit = SPI_FIRSTBIT_MSB;
   hspi1.Init.TIMode = SPI_TIMODE_DISABLE;
   hspi1.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
@@ -226,35 +222,47 @@ static void MX_SPI1_Init(void)
 }
 
 /**
-  * @brief USART2 Initialization Function
+  * @brief TIM2 Initialization Function
   * @param None
   * @retval None
   */
-static void MX_USART2_UART_Init(void)
+static void MX_TIM2_Init(void)
 {
 
-  /* USER CODE BEGIN USART2_Init 0 */
+  /* USER CODE BEGIN TIM2_Init 0 */
 
-  /* USER CODE END USART2_Init 0 */
+  /* USER CODE END TIM2_Init 0 */
 
-  /* USER CODE BEGIN USART2_Init 1 */
+  TIM_ClockConfigTypeDef sClockSourceConfig = {0};
+  TIM_MasterConfigTypeDef sMasterConfig = {0};
 
-  /* USER CODE END USART2_Init 1 */
-  huart2.Instance = USART2;
-  huart2.Init.BaudRate = 115200;
-  huart2.Init.WordLength = UART_WORDLENGTH_8B;
-  huart2.Init.StopBits = UART_STOPBITS_1;
-  huart2.Init.Parity = UART_PARITY_NONE;
-  huart2.Init.Mode = UART_MODE_TX_RX;
-  huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-  huart2.Init.OverSampling = UART_OVERSAMPLING_16;
-  if (HAL_UART_Init(&huart2) != HAL_OK)
+  /* USER CODE BEGIN TIM2_Init 1 */
+
+  /* USER CODE END TIM2_Init 1 */
+  htim2.Instance = TIM2;
+  htim2.Init.Prescaler = 7999;
+  htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim2.Init.Period = 9;
+  htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_ENABLE;
+  if (HAL_TIM_Base_Init(&htim2) != HAL_OK)
   {
     Error_Handler();
   }
-  /* USER CODE BEGIN USART2_Init 2 */
+  sClockSourceConfig.ClockSource = TIM_CLOCKSOURCE_INTERNAL;
+  if (HAL_TIM_ConfigClockSource(&htim2, &sClockSourceConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&htim2, &sMasterConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN TIM2_Init 2 */
 
-  /* USER CODE END USART2_Init 2 */
+  /* USER CODE END TIM2_Init 2 */
 
 }
 
@@ -269,248 +277,49 @@ static void MX_GPIO_Init(void)
 
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOE_CLK_ENABLE();
-  __HAL_RCC_GPIOC_CLK_ENABLE();
   __HAL_RCC_GPIOH_CLK_ENABLE();
   __HAL_RCC_GPIOA_CLK_ENABLE();
-  __HAL_RCC_GPIOB_CLK_ENABLE();
+  __HAL_RCC_GPIOG_CLK_ENABLE();
+  __HAL_RCC_GPIOD_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOE, LED_GREEN_Pin|LED_RED_Pin|LED_YELLOW_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(DEBUG_LED_GPIO_Port, DEBUG_LED_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(LD_LATCH_GPIO_Port, LD_LATCH_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(BTN_LOAD_GPIO_Port, BTN_LOAD_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, LCD_DC_Pin|LCD_RST_Pin|LCD_BL_Pin, GPIO_PIN_SET);
-
-  /*Configure GPIO pins : LED_GREEN_Pin LED_RED_Pin LED_YELLOW_Pin */
-  GPIO_InitStruct.Pin = LED_GREEN_Pin|LED_RED_Pin|LED_YELLOW_Pin;
+  /*Configure GPIO pin : DEBUG_LED_Pin */
+  GPIO_InitStruct.Pin = DEBUG_LED_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
+  HAL_GPIO_Init(DEBUG_LED_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : BUZZER_Pin */
-  GPIO_InitStruct.Pin = BUZZER_Pin;
+  /*Configure GPIO pin : LD_LATCH_Pin */
+  GPIO_InitStruct.Pin = LD_LATCH_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(BUZZER_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(LD_LATCH_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : LCD_CS_Pin */
-  GPIO_InitStruct.Pin = LCD_CS_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
-  HAL_GPIO_Init(LCD_CS_GPIO_Port, &GPIO_InitStruct);
-
-  /*Configure GPIO pins : BTN_0_Pin BTN_1_Pin BTN_2_Pin BTN_3_Pin */
-  GPIO_InitStruct.Pin = BTN_0_Pin|BTN_1_Pin|BTN_2_Pin|BTN_3_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : LCD_DC_Pin */
-  GPIO_InitStruct.Pin = LCD_DC_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
-  HAL_GPIO_Init(LCD_DC_GPIO_Port, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : LCD_RST_Pin */
-  GPIO_InitStruct.Pin = LCD_RST_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-  HAL_GPIO_Init(LCD_RST_GPIO_Port, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : LCD_BL_Pin */
-  GPIO_InitStruct.Pin = LCD_BL_Pin;
+  /*Configure GPIO pin : BTN_LOAD_Pin */
+  GPIO_InitStruct.Pin = BTN_LOAD_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(LCD_BL_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(BTN_LOAD_GPIO_Port, &GPIO_InitStruct);
 
 }
 
 /* USER CODE BEGIN 4 */
-
-// LED Control
-void LED_SetStatus(bool red, bool yellow, bool green) {
-    HAL_GPIO_WritePin(LED_RED_GPIO_Port, LED_RED_Pin,
-                      red ? GPIO_PIN_SET : GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(LED_YELLOW_GPIO_Port, LED_YELLOW_Pin,
-                      yellow ? GPIO_PIN_SET : GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(LED_GREEN_GPIO_Port, LED_GREEN_Pin,
-                      green ? GPIO_PIN_SET : GPIO_PIN_RESET);
-}
-
-// Buzzer Control
-void Buzzer_Beep(uint16_t duration_ms) {
-    HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_SET);
-    HAL_Delay(duration_ms);
-    HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_RESET);
-}
-
-// Button Reading (Port B: PB0-PB3)
-uint8_t Button_Read(void) {
-    static uint32_t last_press = 0;
-    uint32_t now = HAL_GetTick();
-
-    if (now - last_press < 200) return 0xFF;
-
-    if (HAL_GPIO_ReadPin(BTN_0_GPIO_Port, BTN_0_Pin) == GPIO_PIN_RESET) {
-        last_press = now;
-        Buzzer_Beep(50);
-        return 0;
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+    if (htim->Instance == TIM2) {
+        softTimer_Run();
     }
-    if (HAL_GPIO_ReadPin(BTN_1_GPIO_Port, BTN_1_Pin) == GPIO_PIN_RESET) {
-        last_press = now;
-        Buzzer_Beep(50);
-        return 1;
-    }
-    if (HAL_GPIO_ReadPin(BTN_2_GPIO_Port, BTN_2_Pin) == GPIO_PIN_RESET) {
-        last_press = now;
-        Buzzer_Beep(50);
-        return 2;
-    }
-    if (HAL_GPIO_ReadPin(BTN_3_GPIO_Port, BTN_3_Pin) == GPIO_PIN_RESET) {
-        last_press = now;
-        Buzzer_Beep(50);
-        return 3;
-    }
-
-    return 0xFF;
-}
-
-// Password Verification
-bool Password_Verify(uint8_t input[4]) {
-    for (uint8_t i = 0; i < 4; i++) {
-        if (input[i] != password[i]) return false;
-    }
-    return true;
-}
-
-// FSM Implementation
-void FSM_Update(void) {
-    previous_state = current_state;
-
-    switch (current_state) {
-        case STATE_IDLE:
-            if (previous_state != STATE_IDLE) {
-                printf("[FSM] IDLE\r\n");
-                LED_SetStatus(true, false, false);
-                input_index = 0;
-                memset(input_buffer, 0, 4);
-            }
-
-            uint8_t btn = Button_Read();
-            if (btn != 0xFF) {
-                current_state = STATE_INPUT_PASSWORD;
-                input_buffer[input_index++] = btn;
-            }
-            break;
-
-        case STATE_INPUT_PASSWORD:
-            if (previous_state != STATE_INPUT_PASSWORD) {
-                printf("[FSM] INPUT_PASSWORD\r\n");
-                LED_SetStatus(false, true, false);
-            }
-
-            btn = Button_Read();
-            if (btn != 0xFF && input_index < 4) {
-                input_buffer[input_index++] = btn;
-                printf("Input: %d [%d/4]\r\n", btn, input_index);
-            }
-
-            if (input_index >= 4) {
-                current_state = STATE_VERIFY;
-            }
-            break;
-
-        case STATE_VERIFY:
-            printf("[FSM] VERIFY\r\n");
-
-            if (Password_Verify(input_buffer)) {
-                printf("CORRECT!\r\n");
-                fail_count = 0;
-                current_state = STATE_UNLOCKED;
-            } else {
-                printf("WRONG!\r\n");
-                fail_count++;
-                current_state = (fail_count >= 3) ? STATE_LOCKED_OUT : STATE_WRONG_PASSWORD;
-            }
-            break;
-
-        case STATE_UNLOCKED:
-            if (previous_state != STATE_UNLOCKED) {
-                printf("[FSM] UNLOCKED\r\n");
-                LED_SetStatus(false, false, true);
-                Buzzer_Beep(100);
-                HAL_Delay(100);
-                Buzzer_Beep(100);
-                unlock_timer = 0;
-            }
-
-            if ((HAL_GetTick() / 500) % 2 == 0) {
-                LED_SetStatus(false, false, true);
-            } else {
-                LED_SetStatus(false, false, false);
-            }
-
-            unlock_timer++;
-            if (unlock_timer > 200) {  // 10s
-                printf("Auto-lock\r\n");
-                current_state = STATE_IDLE;
-            }
-            break;
-
-        case STATE_WRONG_PASSWORD:
-            if (previous_state != STATE_WRONG_PASSWORD) {
-                printf("[FSM] WRONG_PASSWORD (%d/3)\r\n", fail_count);
-
-                for (int i = 0; i < 6; i++) {
-                    LED_SetStatus(true, false, false);
-                    HAL_Delay(100);
-                    LED_SetStatus(false, false, false);
-                    HAL_Delay(100);
-                }
-
-                Buzzer_Beep(500);
-                HAL_Delay(2000);
-                current_state = STATE_IDLE;
-            }
-            break;
-
-        case STATE_LOCKED_OUT:
-            if (previous_state != STATE_LOCKED_OUT) {
-                printf("[FSM] LOCKED_OUT (60s)\r\n");
-                lockout_timer = 0;
-            }
-
-            if ((HAL_GetTick() / 1000) % 2 == 0) {
-                LED_SetStatus(true, false, false);
-            } else {
-                LED_SetStatus(false, false, false);
-            }
-
-            lockout_timer++;
-            if (lockout_timer > 1200) {  // 60s
-                printf("Lockout expired\r\n");
-                fail_count = 0;
-                current_state = STATE_IDLE;
-            }
-            break;
-    }
-}
-
-// Printf via UART
-int _write(int file, char *ptr, int len) {
-    HAL_UART_Transmit(&huart2, (uint8_t*)ptr, len, HAL_MAX_DELAY);
-    return len;
 }
 
 /* USER CODE END 4 */

@@ -1,0 +1,6 @@
+button.c:35:13:button_ScanMatrix	16	static
+button.c:64:6:button_Init	16	static
+button.c:78:6:button_Scan	16	static
+button.c:102:6:button_GetKey	4	static
+button.c:111:6:button_IsPressed	4	static
+button.c:116:6:button_Clear	4	static

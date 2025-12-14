@@ -1,0 +1,5 @@
+global.c:24:6:global_Init	8	static
+global.c:38:6:global_ResetInput	8	static
+global.c:44:6:global_AddDigit	16	static
+global.c:57:6:global_IsInputComplete	4	static
+global.c:62:6:global_CheckPassword	8	static

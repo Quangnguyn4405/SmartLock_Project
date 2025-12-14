@@ -5,7 +5,11 @@
 
 # Add inputs and outputs from these tool invocations to the build variables 
 C_SRCS += \
+../Core/Src/button.c \
+../Core/Src/display.c \
+../Core/Src/global.c \
 ../Core/Src/main.c \
+../Core/Src/software_timer.c \
 ../Core/Src/stm32f4xx_hal_msp.c \
 ../Core/Src/stm32f4xx_it.c \
 ../Core/Src/syscalls.c \
@@ -13,7 +17,11 @@ C_SRCS += \
 ../Core/Src/system_stm32f4xx.c 
 
 OBJS += \
+./Core/Src/button.o \
+./Core/Src/display.o \
+./Core/Src/global.o \
 ./Core/Src/main.o \
+./Core/Src/software_timer.o \
 ./Core/Src/stm32f4xx_hal_msp.o \
 ./Core/Src/stm32f4xx_it.o \
 ./Core/Src/syscalls.o \
@@ -21,7 +29,11 @@ OBJS += \
 ./Core/Src/system_stm32f4xx.o 
 
 C_DEPS += \
+./Core/Src/button.d \
+./Core/Src/display.d \
+./Core/Src/global.d \
 ./Core/Src/main.d \
+./Core/Src/software_timer.d \
 ./Core/Src/stm32f4xx_hal_msp.d \
 ./Core/Src/stm32f4xx_it.d \
 ./Core/Src/syscalls.d \

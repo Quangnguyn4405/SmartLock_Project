@@ -58,30 +58,12 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define LED_GREEN_Pin GPIO_PIN_2
-#define LED_GREEN_GPIO_Port GPIOE
-#define BUZZER_Pin GPIO_PIN_13
-#define BUZZER_GPIO_Port GPIOC
-#define LCD_CS_Pin GPIO_PIN_4
-#define LCD_CS_GPIO_Port GPIOA
-#define BTN_0_Pin GPIO_PIN_0
-#define BTN_0_GPIO_Port GPIOB
-#define BTN_1_Pin GPIO_PIN_1
-#define BTN_1_GPIO_Port GPIOB
-#define BTN_2_Pin GPIO_PIN_2
-#define BTN_2_GPIO_Port GPIOB
-#define LCD_DC_Pin GPIO_PIN_10
-#define LCD_DC_GPIO_Port GPIOB
-#define LCD_RST_Pin GPIO_PIN_11
-#define LCD_RST_GPIO_Port GPIOB
-#define LCD_BL_Pin GPIO_PIN_12
-#define LCD_BL_GPIO_Port GPIOB
-#define BTN_3_Pin GPIO_PIN_3
-#define BTN_3_GPIO_Port GPIOB
-#define LED_RED_Pin GPIO_PIN_0
-#define LED_RED_GPIO_Port GPIOE
-#define LED_YELLOW_Pin GPIO_PIN_1
-#define LED_YELLOW_GPIO_Port GPIOE
+#define DEBUG_LED_Pin GPIO_PIN_4
+#define DEBUG_LED_GPIO_Port GPIOE
+#define LD_LATCH_Pin GPIO_PIN_6
+#define LD_LATCH_GPIO_Port GPIOG
+#define BTN_LOAD_Pin GPIO_PIN_3
+#define BTN_LOAD_GPIO_Port GPIOD
 /* USER CODE BEGIN Private defines */
 
 /* USER CODE END Private defines */

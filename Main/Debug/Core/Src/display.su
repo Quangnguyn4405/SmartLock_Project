@@ -1,0 +1,7 @@
+display.c:61:13:display_SendData	24	static
+display.c:82:16:display_CharToSegment	16	static
+display.c:104:6:display_Init	24	static
+display.c:118:6:display_Update	8	static
+display.c:129:6:display_ShowChar	24	static
+display.c:140:6:display_ShowNumber	16	static
+display.c:155:6:display_Clear	16	static
