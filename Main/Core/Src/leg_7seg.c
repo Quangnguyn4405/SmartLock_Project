@@ -1,186 +1,125 @@
 /*
- * display.c
- *
  *  Created on: Dec 14, 2025
  *      Author: Admin
  */
 
-#include "led_7seg.h"
-#include "main.h"
+/*
+ * led_7seg.c
+ */
+
+/* Includes */
+#include <led_7seg.h>
 #include "spi.h"
 
-/* Private variables */
-static uint8_t led_7seg[4] = { 0xFF, 0xFF, 0xFF, 0xFF };  // All segments OFF initially
-
-/*
- * Segment encoding for digits 0-9 (Active LOW - Common Anode)
- * Bit order: dp g f e d c b a
- * 0 = segment ON, 1 = segment OFF
- *
- * Digit 0: a,b,c,d,e,f ON  = 0b00000011 = 0x03
- * Digit 1: b,c ON          = 0b10011111 = 0x9F
- * Digit 2: a,b,d,e,g ON    = 0b00100101 = 0x25
- * Digit 3: a,b,c,d,g ON    = 0b00001101 = 0x0D
- * Digit 4: b,c,f,g ON      = 0b10011001 = 0x99
- * Digit 5: a,c,d,f,g ON    = 0b01001001 = 0x49
- * Digit 6: a,c,d,e,f,g ON  = 0b01000001 = 0x41
- * Digit 7: a,b,c ON        = 0b00011111 = 0x1F
- * Digit 8: all ON          = 0b00000001 = 0x01
- * Digit 9: a,b,c,d,f,g ON  = 0b00001001 = 0x09
- */
-static uint8_t led_7seg_map_of_output[10] = {
-    0x03,   // 0
-    0x9F,   // 1
-    0x25,   // 2
-    0x0D,   // 3
-    0x99,   // 4
-    0x49,   // 5
-    0x41,   // 6
-    0x1F,   // 7
-    0x01,   // 8
-    0x09    // 9
-};
-
-/* Character encoding for A-F, -, blank */
-static uint8_t led_7seg_char_map[] = {
-    0x11,   // A (index 0)
-    0xC1,   // b (index 1)
-    0x63,   // C (index 2)
-    0x85,   // d (index 3)
-    0x61,   // E (index 4)
-    0x71,   // F (index 5)
-    0xFD,   // - (index 6)
-    0xFF,   // blank (index 7)
-};
-
+/* Variables */
+static uint8_t led_7seg[4] = { 0, 1, 2, 3 };
+static uint8_t led_7seg_map_of_output[10] = { 0x03, 0x9f, 0x25, 0x0d, 0x99, 0x49, 0x41,
+		0x1f, 0x01, 0x09 };
 static uint16_t led_7seg_index = 0;
-static uint16_t spi_buffer = 0xFFFF;  // All OFF initially
+static uint16_t spi_buffer = 0xffff;
 
 /* Functions */
-
 /**
- * @brief  Init LED 7-segment
+ * @brief  	Init led 7 segment
+ * @param  	None
+ * @retval 	None
  */
-void led_7seg_init(void) {
-    HAL_GPIO_WritePin(LD_LATCH_GPIO_Port, LD_LATCH_Pin, GPIO_PIN_SET);
-
-    // Clear all digits
-    for (int i = 0; i < 4; i++) {
-        led_7seg[i] = 0xFF;  // All segments OFF
-    }
-    spi_buffer = 0xFFFF;
+void led_7seg_init() {
+	HAL_GPIO_WritePin(LD_LATCH_GPIO_Port, LD_LATCH_Pin, 1);
 }
 
 /**
- * @brief  Scan LED 7-segment (multiplexing)
- * @note   Must be called every 1ms in timer interrupt
+ * @brief	Scan led 7 segment
+ * @param	None
+ * @note	Call in 1ms interrupt (Be called in default in Timer 4 callback function)
+ * @retval 	None
  */
-void led_7seg_display(void) {
-    // Clear digit select bits, keep other bits
-    spi_buffer &= 0x00FF;
+void led_7seg_display() {
+	spi_buffer &= 0x00ff;
+	spi_buffer |= led_7seg[led_7seg_index] << 8;
 
-    // Set segment data (high byte)
-    spi_buffer |= (uint16_t)led_7seg[led_7seg_index] << 8;
+	switch (led_7seg_index) {
+	case 0:
+		spi_buffer |= 0x00b0;
+		spi_buffer &= 0xffbf;
+		break;
+	case 1:
+		spi_buffer |= 0x00d0;
+		spi_buffer &= 0xffdf;
+		break;
+	case 2:
+		spi_buffer |= 0x00e0;
+		spi_buffer &= 0xffef;
+		break;
+	case 3:
+		spi_buffer |= 0x0070;
+		spi_buffer &= 0xff7f;
+		break;
+	default:
+		break;
+	}
 
-    // Set digit select (low byte) - Active LOW
-    switch (led_7seg_index) {
-    case 0:  // Digit 0 (leftmost)
-        spi_buffer |= 0x00B0;   // Turn OFF digits 1,2,3
-        spi_buffer &= 0xFFBF;   // Turn ON digit 0 (bit 6 = 0)
-        break;
-    case 1:  // Digit 1
-        spi_buffer |= 0x00D0;   // Turn OFF digits 0,2,3
-        spi_buffer &= 0xFFDF;   // Turn ON digit 1 (bit 5 = 0)
-        break;
-    case 2:  // Digit 2
-        spi_buffer |= 0x00E0;   // Turn OFF digits 0,1,3
-        spi_buffer &= 0xFFEF;   // Turn ON digit 2 (bit 4 = 0)
-        break;
-    case 3:  // Digit 3 (rightmost)
-        spi_buffer |= 0x0070;   // Turn OFF digits 0,1,2
-        spi_buffer &= 0xFF7F;   // Turn ON digit 3 (bit 7 = 0)
-        break;
-    default:
-        break;
-    }
+	led_7seg_index = (led_7seg_index + 1) % 4;
 
-    // Move to next digit
-    led_7seg_index = (led_7seg_index + 1) % 4;
-
-    // Send data via SPI
-    // LATCH sequence: LOW -> Transmit -> HIGH
-    HAL_GPIO_WritePin(LD_LATCH_GPIO_Port, LD_LATCH_Pin, GPIO_PIN_RESET);
-    HAL_SPI_Transmit(&hspi1, (uint8_t*)&spi_buffer, 2, 1);
-    HAL_GPIO_WritePin(LD_LATCH_GPIO_Port, LD_LATCH_Pin, GPIO_PIN_SET);
+	HAL_GPIO_WritePin(LD_LATCH_GPIO_Port, LD_LATCH_Pin, 0);
+	HAL_SPI_Transmit(&hspi1, (void*) &spi_buffer, 2, 1);
+	HAL_GPIO_WritePin(LD_LATCH_GPIO_Port, LD_LATCH_Pin, 1);
 }
 
 /**
- * @brief  Display a digit at a position of LED 7-segment
- * @param  num      Number to display (0-9)
- * @param  position Position (0-3, from left to right)
- * @param  show_dot Show decimal point (1: show, 0: hide)
+ * @brief  	Display a digit at a position of led 7-segment
+ * @param  	num	Number displayed
+ * @param  	pos	The position displayed (index from 0)
+ * @param  	show_dot Show dot in the led or not
+ * @retval 	None
  */
 void led_7seg_set_digit(int num, int position, uint8_t show_dot) {
-    if (position < 0 || position > 3) return;
-
-    if (num >= 0 && num <= 9) {
-        led_7seg[position] = led_7seg_map_of_output[num];
-        if (show_dot) {
-            led_7seg[position] &= 0xFE;  // Turn ON dp (bit 0 = 0)
-        }
-    }
+	if (num >= 0 && num <= 9) {
+		led_7seg[position] = led_7seg_map_of_output[num] - show_dot;
+	}
 }
 
 /**
- * @brief  Control the colon LED (between digit 1 and 2)
- * @param  status   1: turn on, 0: turn off
+ * @brief	Control the colon led
+ * @param	status Status applied to the colon (1: turn on, 0: turn off)
+ *          This parameter can be one of the following values:
+ *				@arg 0: Turn off
+ *				@arg 1: Turn on
+ * @retval None
  */
 void led_7seg_set_colon(uint8_t status) {
-    if (status == 1)
-        spi_buffer &= ~(1 << 3);  // Turn ON (Active LOW)
-    else
-        spi_buffer |= (1 << 3);   // Turn OFF
+	if (status == 1)
+		spi_buffer &= ~(1 << 3);
+	else
+		spi_buffer |= (1 << 3);
 }
 
 /**
- * @brief  Turn on debug LED (LED6, LED7, LED8)
- * @param  index    LED index (6, 7, or 8)
+ * @brief  	Turn on one of three led at top-right corner of the board
+ * @param  	index Index of the led
+ *          This parameter can be one of the following values:
+ *            	@arg 6
+ *            	@arg 7
+ *            	@arg 8
+ * @retval None
  */
 void led_7seg_debug_turn_on(uint8_t index) {
-    if (index >= 6 && index <= 8) {
-        spi_buffer |= 1 << (index - 6);  // Note: might be inverted, check hardware
-    }
+	if (index >= 6 && index <= 8) {
+		spi_buffer |= 1 << (index - 6);
+	}
 }
 
 /**
- * @brief  Turn off debug LED (LED6, LED7, LED8)
- * @param  index    LED index (6, 7, or 8)
+ * @brief  	Turn off one of three led at top-right corner of the board
+ * @param  	index Index of the led
+ *			This parameter can be one of the following values:
+ *            	@arg 6
+ *            	@arg 7
+ *            	@arg 8
+ * @retval None
  */
 void led_7seg_debug_turn_off(uint8_t index) {
-    if (index >= 6 && index <= 8) {
-        spi_buffer &= ~(1 << (index - 6));
-    }
-}
-
-/**
- * @brief  Display a 4-digit number on LED 7-segment
- * @param  number   Number to display (0-9999)
- */
-void led_7seg_set_number(int number) {
-    if (number < 0) number = 0;
-    if (number > 9999) number = 9999;
-
-    led_7seg_set_digit((number / 1000) % 10, 0, 0);
-    led_7seg_set_digit((number / 100) % 10, 1, 0);
-    led_7seg_set_digit((number / 10) % 10, 2, 0);
-    led_7seg_set_digit(number % 10, 3, 0);
-}
-
-/**
- * @brief  Clear all digits (turn off all segments)
- */
-void led_7seg_clear(void) {
-    for (int i = 0; i < 4; i++) {
-        led_7seg[i] = 0xFF;  // All segments OFF
-    }
+	if (index >= 6 && index <= 8) {
+		spi_buffer &= ~(1 << (index - 6));
+	}
 }

@@ -54,8 +54,7 @@
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
-void system_init(void);
-void test_button(void);
+
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -94,14 +93,19 @@ int main(void)
   MX_SPI1_Init();
   MX_TIM2_Init();
   MX_TIM4_Init();
+  MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-  system_init();
+  led_7seg_init();
+  button_init();
+  timer2_init();
+  timer4_init();
 
-  // Initial display
-  led_7seg_set_number(0);
-  led_7seg_set_colon(1);
+  // Hiển thị 0000 ban đầu
+  led_7seg_set_digit(0, 0, 0);
+  led_7seg_set_digit(0, 1, 0);
+  led_7seg_set_digit(0, 2, 0);
+  led_7seg_set_digit(0, 3, 0);
 
-  // Set timer2 for 50ms (button scan interval)
   timer2_set(50);
   /* USER CODE END 2 */
 
@@ -109,21 +113,95 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    // Wait for timer2 flag (50ms)
-    while (!timer2_flag);
-    timer2_flag = 0;
+	  while (!timer2_flag);
+	      timer2_flag = 0;
 
-    // Scan button every 50ms
-    button_scan();
-    test_button();
+	      button_scan();
 
-    // Toggle debug LED every 500ms (10 x 50ms)
-    static uint8_t led_counter = 0;
-    led_counter++;
-    if (led_counter >= 10) {
-      led_counter = 0;
-      HAL_GPIO_TogglePin(DEBUG_LED_GPIO_Port, DEBUG_LED_Pin);
-    }
+	      // Nút số 0-9: xóa hết rồi hiển thị số ở digit cuối
+	      if (button_count[0] == 1) {
+	          led_7seg_set_digit(0, 0, 0);
+	          led_7seg_set_digit(0, 1, 0);
+	          led_7seg_set_digit(0, 2, 0);
+	          led_7seg_set_digit(1, 3, 0);  // Số 1
+	      }
+	      if (button_count[1] == 1) {
+	          led_7seg_set_digit(0, 0, 0);
+	          led_7seg_set_digit(0, 1, 0);
+	          led_7seg_set_digit(0, 2, 0);
+	          led_7seg_set_digit(2, 3, 0);  // Số 2
+	      }
+	      if (button_count[2] == 1) {
+	          led_7seg_set_digit(0, 0, 0);
+	          led_7seg_set_digit(0, 1, 0);
+	          led_7seg_set_digit(0, 2, 0);
+	          led_7seg_set_digit(3, 3, 0);  // Số 3
+	      }
+	      if (button_count[4] == 1) {
+	          led_7seg_set_digit(0, 0, 0);
+	          led_7seg_set_digit(0, 1, 0);
+	          led_7seg_set_digit(0, 2, 0);
+	          led_7seg_set_digit(4, 3, 0);  // Số 4
+	      }
+	      if (button_count[5] == 1) {
+	          led_7seg_set_digit(0, 0, 0);
+	          led_7seg_set_digit(0, 1, 0);
+	          led_7seg_set_digit(0, 2, 0);
+	          led_7seg_set_digit(5, 3, 0);  // Số 5
+	      }
+	      if (button_count[6] == 1) {
+	          led_7seg_set_digit(0, 0, 0);
+	          led_7seg_set_digit(0, 1, 0);
+	          led_7seg_set_digit(0, 2, 0);
+	          led_7seg_set_digit(6, 3, 0);  // Số 6
+	      }
+	      if (button_count[8] == 1) {
+	          led_7seg_set_digit(0, 0, 0);
+	          led_7seg_set_digit(0, 1, 0);
+	          led_7seg_set_digit(0, 2, 0);
+	          led_7seg_set_digit(7, 3, 0);  // Số 7
+	      }
+	      if (button_count[9] == 1) {
+	          led_7seg_set_digit(0, 0, 0);
+	          led_7seg_set_digit(0, 1, 0);
+	          led_7seg_set_digit(0, 2, 0);
+	          led_7seg_set_digit(8, 3, 0);  // Số 8
+	      }
+	      if (button_count[10] == 1) {
+	          led_7seg_set_digit(0, 0, 0);
+	          led_7seg_set_digit(0, 1, 0);
+	          led_7seg_set_digit(0, 2, 0);
+	          led_7seg_set_digit(9, 3, 0);  // Số 9
+	      }
+	      if (button_count[13] == 1) {
+	          led_7seg_set_digit(0, 0, 0);
+	          led_7seg_set_digit(0, 1, 0);
+	          led_7seg_set_digit(0, 2, 0);
+	          led_7seg_set_digit(0, 3, 0);  // Số 0
+	      }
+
+	      // E - Enter (hiển thị 1111)
+	      if (button_count[12] == 1) {
+	          led_7seg_set_digit(1, 0, 0);
+	          led_7seg_set_digit(1, 1, 0);
+	          led_7seg_set_digit(1, 2, 0);
+	          led_7seg_set_digit(1, 3, 0);
+	      }
+
+	      // B - Backspace (hiển thị 8888)
+	      if (button_count[14] == 1) {
+	          led_7seg_set_digit(8, 0, 0);
+	          led_7seg_set_digit(8, 1, 0);
+	          led_7seg_set_digit(8, 2, 0);
+	          led_7seg_set_digit(8, 3, 0);
+	      }
+
+	      // Toggle debug LED
+	      static uint8_t cnt = 0;
+	      if (++cnt >= 10) {
+	          cnt = 0;
+	          HAL_GPIO_TogglePin(DEBUG_LED_GPIO_Port, DEBUG_LED_Pin);
+	      }
 
     /* USER CODE END WHILE */
 
@@ -145,7 +223,6 @@ void SystemClock_Config(void)
   */
   __HAL_RCC_PWR_CLK_ENABLE();
   __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE1);
-
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
@@ -161,7 +238,6 @@ void SystemClock_Config(void)
   {
     Error_Handler();
   }
-
   /** Initializes the CPU, AHB and APB buses clocks
   */
   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
@@ -179,59 +255,6 @@ void SystemClock_Config(void)
 
 /* USER CODE BEGIN 4 */
 
-/**
-  * @brief  Initialize system components
-  * @retval None
-  */
-void system_init(void) {
-  // Initialize LED 7-segment
-  led_7seg_init();
-
-  // Initialize button matrix
-  button_init();
-
-  // Initialize software timers
-  timer2_init();  // For main loop timing (50ms tasks)
-  timer4_init();  // For LED 7-segment scanning (1ms)
-
-  // Turn off debug LED initially
-  HAL_GPIO_WritePin(DEBUG_LED_GPIO_Port, DEBUG_LED_Pin, GPIO_PIN_RESET);
-}
-
-/**
-  * @brief  Test button - display pressed key on LED 7-segment
-  * @retval None
-  */
-void test_button(void) {
-  char key = button_get_key();
-
-  if (key != KEY_NONE) {
-    // Display key on LED 7-segment
-    switch (key) {
-      case '0': led_7seg_set_number(0); break;
-      case '1': led_7seg_set_number(1); break;
-      case '2': led_7seg_set_number(2); break;
-      case '3': led_7seg_set_number(3); break;
-      case '4': led_7seg_set_number(4); break;
-      case '5': led_7seg_set_number(5); break;
-      case '6': led_7seg_set_number(6); break;
-      case '7': led_7seg_set_number(7); break;
-      case '8': led_7seg_set_number(8); break;
-      case '9': led_7seg_set_number(9); break;
-      case 'A': led_7seg_set_number(10); break;
-      case 'B': led_7seg_set_number(11); break;
-      case 'C': led_7seg_set_number(12); break;
-      case 'D': led_7seg_set_number(13); break;
-      case '*': led_7seg_set_number(14); break;
-      case '#': led_7seg_set_number(15); break;
-    }
-
-    // Toggle colon on each key press
-    static uint8_t colon_state = 1;
-    colon_state = !colon_state;
-    led_7seg_set_colon(colon_state);
-  }
-}
 
 /* USER CODE END 4 */
 
@@ -266,3 +289,5 @@ void assert_failed(uint8_t *file, uint32_t line)
   /* USER CODE END 6 */
 }
 #endif /* USE_FULL_ASSERT */
+
+/************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/
