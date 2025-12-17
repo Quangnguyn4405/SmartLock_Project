@@ -201,6 +201,7 @@ int main(void)
 	      if (++cnt >= 10) {
 	          cnt = 0;
 	          HAL_GPIO_TogglePin(DEBUG_LED_GPIO_Port, DEBUG_LED_Pin);
+	          HAL_Delay(5000);
 	      }
 
     /* USER CODE END WHILE */

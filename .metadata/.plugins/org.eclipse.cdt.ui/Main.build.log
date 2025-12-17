@@ -1,0 +1,30 @@
+09:41:44 **** Incremental Build of configuration Debug for project Main ****
+make -j16 all 
+arm-none-eabi-gcc "../Core/Src/main.c" -mcpu=cortex-m4 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32F407xx -c -I../Core/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I../Drivers/CMSIS/Include -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -MMD -MP -MF"Core/Src/main.d" -MT"Core/Src/main.o" --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -o "Core/Src/main.o"
+../Core/Src/main.c: In function 'main':
+../Core/Src/main.c:116:4: warning: this 'while' clause does not guard... [-Wmisleading-indentation]
+  116 |    while (!timer2_flag);
+      |    ^~~~~
+../Core/Src/main.c:117:8: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'while'
+  117 |        timer2_flag = 0;
+      |        ^~~~~~~~~~~
+arm-none-eabi-gcc -o "Main.elf" @"objects.list"   -mcpu=cortex-m4 -T"D:\TKLL\SmartLock_Project\Main\STM32F407ZGTX_FLASH.ld" --specs=nosys.specs -Wl,-Map="Main.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: Main.elf
+ 
+arm-none-eabi-size   Main.elf 
+arm-none-eabi-objdump -h -S  Main.elf  > "Main.list"
+arm-none-eabi-objcopy  -O ihex  Main.elf  "Main.hex"
+arm-none-eabi-objcopy  -O binary  Main.elf  "Main.bin"
+   text	   data	    bss	    dec	    hex	filename
+  14000	     36	   1932	  15968	   3e60	Main.elf
+Finished building: default.size.stdout
+ 
+Finished building: Main.hex
+Finished building: Main.bin
+ 
+ 
+Finished building: Main.list
+ 
+
+09:41:45 Build Finished. 0 errors, 1 warnings. (took 672ms)
+
